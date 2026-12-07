@@ -312,22 +312,22 @@ def detectar_sin_datos(lecturas, sensores, parametros):
     por_sensor = lecturas_por_sensor(utiles)
     alertas = []
 
-    for sensor_id, sensor in sensores.items():
+    def alerta(sensor, inicio, fin, detalle, sigue_activa):
         cultivo = sensor.cultivo.nombre if sensor.cultivo else "sin cultivo"
+        return Alerta("sin_datos", sensor.sensor_id, sensor.nave, cultivo, "-", inicio, fin, detalle, sigue_activa)
+
+    for sensor_id, sensor in sensores.items():
         serie = por_sensor.get(sensor_id, [])
         if not serie:
-            alertas.append(Alerta("sin_datos", sensor_id, sensor.nave, cultivo, "-",
-                                  primera_del_archivo, ultima_del_archivo,
+            alertas.append(alerta(sensor, primera_del_archivo, ultima_del_archivo,
                                   "No hay ninguna lectura útil de este sensor en el archivo.", True))
             continue
         for anterior, siguiente in zip(serie, serie[1:]):
             if siguiente.fecha_hora - anterior.fecha_hora > hueco:
-                alertas.append(Alerta("sin_datos", sensor_id, sensor.nave, cultivo, "-",
-                                      anterior.fecha_hora, siguiente.fecha_hora,
+                alertas.append(alerta(sensor, anterior.fecha_hora, siguiente.fecha_hora,
                                       "El sensor volvió a enviar datos.", False))
         if ultima_del_archivo - serie[-1].fecha_hora > hueco:
-            alertas.append(Alerta("sin_datos", sensor_id, sensor.nave, cultivo, "-",
-                                  serie[-1].fecha_hora, ultima_del_archivo,
+            alertas.append(alerta(sensor, serie[-1].fecha_hora, ultima_del_archivo,
                                   "Revisar batería, cable o conexión del sensor.", True))
     return alertas
 
