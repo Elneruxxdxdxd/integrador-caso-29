@@ -224,8 +224,10 @@ def leer_lecturas(parametros, sensores, cultivos, carpeta=CARPETA_DATOS):
                 if valor is None or not (minimo <= valor <= maximo):
                     valor = None
                 valores[variable] = valor
-            if all(v is None for v in valores.values()):
-                resultado.filas_con_error.append((ruta.name, numero, f"{sensor_id}: sin valores válidos"))
+            malas = [v for v in VARIABLES if valores[v] is None]
+            if malas:
+                resultado.filas_con_error.append(
+                    (ruta.name, numero, f"{sensor_id} {fecha:%Y-%m-%d %H:%M}: dato inválido o vacío en {', '.join(malas)}"))
 
             llave = (fecha, sensor_id)
             if llave in vistas:          # fila repetida
