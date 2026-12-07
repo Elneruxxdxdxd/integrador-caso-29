@@ -1,0 +1,17 @@
+# Corre las pruebas de los requisitos con cada cambio al código.
+name: Pruebas
+
+on:
+  push:
+    paths: ["flujo/**", "config/**", "pruebas/**"]
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: flujo/.python-version
+      - run: python -m unittest discover -s pruebas -v

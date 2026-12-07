@@ -1,0 +1,42 @@
+# Todos los días a las 20:53 hora del centro de México (02:53 UTC) arma el reporte
+# diario, lo manda al encargado y lo guarda en reportes/.
+name: Reporte diario
+
+on:
+  schedule:
+    - cron: "53 2 * * *"
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Día a reportar (AAAA-MM-DD). Vacío = día de la lectura más reciente"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: invernadero
+  cancel-in-progress: false
+
+jobs:
+  reporte:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: flujo/.python-version
+      - name: Armar y enviar el reporte
+        env:
+          SMTP_USUARIO: ${{ secrets.SMTP_USUARIO }}
+          SMTP_CLAVE: ${{ secrets.SMTP_CLAVE }}
+          CORREO_ENCARGADO: ${{ secrets.CORREO_ENCARGADO }}
+          FECHA: ${{ inputs.fecha }}
+        run: |
+          if [ -n "$FECHA" ]; then python flujo/monitor.py reporte --fecha "$FECHA"; else python flujo/monitor.py reporte; fi
+      - name: Guardar el reporte
+        run: |
+          git config user.name "monitor-invernadero"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add reportes/
+          git diff --cached --quiet || (git commit -m "Reporte diario" && git pull --rebase && git push)
