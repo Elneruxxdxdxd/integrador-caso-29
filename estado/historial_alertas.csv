@@ -1,0 +1,6 @@
+avisada_en,tipo,sensor,nave,cultivo,variable,inicio,fin,minutos
+2026-12-07 14:23,fuera_de_rango,S02,Nave 1,jitomate,humedad,2026-12-05 13:00,2026-12-05 13:50,50
+2026-12-07 14:23,sin_datos,S06,Nave 3,lechuga,-,2026-12-05 19:50,2026-12-05 21:10,80
+2026-12-07 14:23,fuera_de_rango,S03,Nave 2,pepino,temperatura,2026-12-06 03:00,2026-12-06 04:10,70
+2026-12-07 14:23,fuera_de_rango,S05,Nave 3,fresa,temperatura,2026-12-06 12:00,2026-12-06 13:00,60
+2026-12-07 14:23,sin_datos,S04,Nave 2,pepino,-,2026-12-06 14:10,2026-12-06 23:50,580
