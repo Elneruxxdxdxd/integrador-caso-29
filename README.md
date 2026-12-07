@@ -16,3 +16,9 @@
 | 5. Las herramientas | [5-herramientas.md](5-herramientas.md) |
 | 6. Prueba de funcionamiento | [6-flujo.md](6-flujo.md) · carpeta [flujo/](flujo/) |
 | 7. Calidad | [7-calidad.md](7-calidad.md) |
+
+**Cómo corre:** GitHub Actions lo dispara cada hora y cada vez que se sube un archivo a [datos/](datos/); el reporte sale solo a las 20:53. Nadie lo toca: el correo y la contraseña viven en GitHub Secrets.
+
+**Carpetas:** [flujo/](flujo/) código · [config/](config/) rangos por cultivo y sensores · [datos/](datos/) archivo de los sensores · [estado/](estado/) y [reportes/](reportes/) los escribe el flujo · [pruebas/](pruebas/) pruebas automáticas · [evidencias/](evidencias/) ejecuciones reales
+
+**Tablero:** [Caso 29 · Invernadero](https://github.com/users/Elneruxxdxdxd/projects/2)

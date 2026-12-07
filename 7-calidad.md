@@ -30,7 +30,7 @@ Las pruebas RF corren solas con cada cambio al código (workflow [Pruebas](.gith
 | P10 | RF5 | `test_rf5_datos_con_error_no_detienen_el_proceso`: `ERR`, `-999`, `150`, fecha mala, sensor S77, fila vacía | No falla; ≥ 5 filas reportadas; S77 desconocido | No falla; filas reportadas; S77 detectado | ✅ |
 | P11 | RF5 | `test_rf5_formatos_alternos`: `07/12/2026 08:00,s01,"24,5",70` | Fecha leída, sensor S01, 24.5 °C | Igual | ✅ |
 | P12 | RF6 | `test_rf6_no_repite_alertas_ya_enviadas` | La alerta ya avisada no vuelve a salir | No vuelve a salir | ✅ |
-| P13 | RF6 | Correr dos veces el flujo con el mismo archivo (en Actions) | 2.ª corrida: «nuevas: 0», sin correo | ⏱ pendiente de confirmar en Actions | ⏳ |
+| P13 | RF6 | Correr dos veces el flujo con el mismo archivo (en Actions) | 2.ª corrida: «nuevas: 0», sin correo | «alertas detectadas: 5 \| nuevas: 0», sin correo ([ejecución](evidencias/README.md)) | ✅ |
 | P14 | RF7 | `test_rf7_reporte_diario`: S01 con 20, 25, 30 y 35 °C | mín 20, prom 27.5, máx 35; 75 % en rango | Igual | ✅ |
 | P15 | RF7 | `datos/lecturas.csv`, reporte del 6 dic | 6 sensores, S01 con 144 lecturas, 3 alertas del día | 6 sensores, 144 lecturas, 3 alertas | ✅ |
 | P16 | RNF1 | Laptop apagada durante 3 horas | 3 ejecuciones con evento `schedule` en Actions | ⏱ pendiente de confirmar en Actions | ⏳ |

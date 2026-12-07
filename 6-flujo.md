@@ -66,6 +66,7 @@ flowchart TD
 | `estado/` | Lo escribe el flujo: alertas ya avisadas e historial |
 | `reportes/` | Lo escribe el flujo: un reporte por día |
 | `pruebas/test_monitor.py` | Pruebas automáticas de los requisitos |
+| `evidencias/` | Ejecuciones reales en Actions y capturas de los correos |
 
 ## Configuración (una sola vez)
 
