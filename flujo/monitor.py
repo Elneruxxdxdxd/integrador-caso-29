@@ -412,7 +412,8 @@ def tarea_alertas(sin_correo=False):
                    + ", ".join(sorted(resultado.sensores_desconocidos))]
     cuerpo += ["", "Mensaje automático. No es necesario responder."]
     enviar_correo(f"Invernadero: {len(nuevas)} alerta(s) nueva(s)", "\n".join(cuerpo), sin_correo=sin_correo)
-    guardar_estado(estado, nuevas)   # solo se marcan como enviadas si el correo salió
+    if not sin_correo:
+        guardar_estado(estado, nuevas)   # solo se marcan como enviadas si el correo salió
     return nuevas
 
 
