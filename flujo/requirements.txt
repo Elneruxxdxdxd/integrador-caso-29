@@ -1,0 +1,2 @@
+# El monitor solo usa la librería estándar de Python (csv, json, smtplib, datetime...).
+# No hay paquetes externos que instalar. La versión de Python está fijada en flujo/.python-version

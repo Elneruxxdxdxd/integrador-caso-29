@@ -1,0 +1,14 @@
+{
+  "minutos_fuera_de_rango": 30,
+  "minutos_sin_datos": 30,
+  "temperatura_valida": [
+    -10,
+    60
+  ],
+  "humedad_valida": [
+    0,
+    100
+  ],
+  "smtp_servidor": "smtp.gmail.com",
+  "smtp_puerto": 465
+}
