@@ -40,7 +40,14 @@ Todas con el evento `schedule`, en los servidores de GitHub, sin intervención d
 
 ## Ejecuciones de la versión corregida
 
-Se agregan aquí después de subir la corrección: la ejecución del workflow *Pruebas*, la primera revisión por `push` con la hora real y el siguiente reporte diario.
+Disparadas por el `push` de la corrección (commit `906e731`) el 12 de diciembre a las 23:06, hora del centro de México.
+
+| Qué se probó | Ejecución | Resultado en el registro | Commit que dejó el flujo |
+|---|---|---|---|
+| Pruebas automáticas | [49069930528](https://github.com/Elneruxxdxdxd/integrador-caso-29/actions/runs/49069930528) | Python 3.12.8 · `Ran 19 tests` · `OK` | — |
+| Vigilar sensores con la hora real (mismo archivo, congelado desde el 6 dic 23:50) | [49069930564](https://github.com/Elneruxxdxdxd/integrador-caso-29/actions/runs/49069930564) | `Hora de referencia: 2026-12-12 23:06 (reloj real, America/Mexico_City)` · `alertas detectadas: 10 \| nuevas: 5` · `Correo enviado a ***: Invernadero: 5 alerta(s) nueva(s)`. Las 5 nuevas son S01, S02, S03, S05 y S06 sin datos desde el 6 dic 23:50; S04 ya se había avisado | `7d647c8` Alertas enviadas |
+
+Con el mismo archivo, la versión anterior decía `nuevas: 0` (ejecución 49043118631, arriba). Falta agregar el siguiente *Reporte diario* programado, que debe ser del día del corte y decir que no llegaron lecturas.
 
 ## Capturas por agregar
 
