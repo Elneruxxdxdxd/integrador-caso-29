@@ -22,14 +22,14 @@ La automatización no cambia lo que vende el invernadero: protege su actividad c
 
 ## Ahorro estimado
 
+> **Son estimaciones, no mediciones.** Los minutos por revisión, el número de revisiones al día y el sueldo son supuestos razonables para un cliente inventado. El tiempo real de la revisión a mano se cronometra en la [Misión 7](7-calidad.md#1-indicadores-antes-y-después).
+
 | Concepto | Hoy (a mano) | Con la automatización |
 |---|---|---|
 | Revisar los 6 sensores y comparar con la tabla de rangos | 10 min por revisión × 12 revisiones al día (cada hora del turno) = 120 min/día | 0 min: lo hace el flujo cada hora, también de noche |
 | Armar el reporte diario | 30 min/día | 0 min: llega solo por correo a las 20:53 |
-| **Total por semana** (7 días) | (120 + 30) × 7 = **1,050 min ≈ 17.5 h** | ≈ 0 h; el encargado solo lee los avisos |
+| **Total estimado por semana** (7 días) | (120 + 30) × 7 = **1,050 min ≈ 17.5 h** | ≈ 0 h de revisión; el encargado solo lee los avisos |
 
-**Ahorro en dinero:** con un sueldo de encargado de $70 por hora, 17.5 h × $70 ≈ **$1,225 por semana** (≈ $4,900 al mes).
+**Ahorro estimado en dinero:** suponiendo un sueldo de encargado de $70 por hora, 17.5 h × $70 ≈ **$1,225 por semana** (≈ $4,900 al mes).
 
-**Ahorro que no se ve en la tabla:** hoy entre las 20:00 y las 7:00 nadie revisa. Una helada de 2 horas en la nave de pepino puede perder una parte de la cosecha de la semana. Con el flujo, el encargado recibe el aviso en menos de 1 hora a cualquier hora del día.
-
-> Las cifras son estimadas para un cliente inventado. El tiempo real de la revisión a mano se mide en la [Misión 7](7-calidad.md).
+**Ahorro que no se ve en la tabla:** hoy entre las 20:00 y las 7:00 nadie revisa. Una helada de 2 horas en la nave de pepino puede perder una parte de la cosecha de la semana. Con el flujo, el aviso también sale de noche. El tiempo hasta el aviso tiene dos partes: los 30 min que exige el caso antes de alertar, más la espera hasta la siguiente revisión (hasta 1 h con la revisión horaria). En el peor caso son alrededor de 1 h 30 min, y puede ser más si GitHub retrasa la ejecución programada (ver [6-flujo.md](6-flujo.md#límites-conocidos)). Cuando se sube un archivo nuevo, la revisión corre en ese momento.
