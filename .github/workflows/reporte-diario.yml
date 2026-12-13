@@ -1,5 +1,6 @@
 # Todos los días a las 20:53 hora del centro de México (02:53 UTC) arma el reporte
-# diario, lo manda al encargado y lo guarda en reportes/.
+# del día, lo manda al encargado y lo guarda en reportes/. Si GitHub retrasa la
+# ejecución hasta el día siguiente, el reporte sigue siendo del día del corte.
 name: Reporte diario
 
 on:
@@ -8,7 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       fecha:
-        description: "Día a reportar (AAAA-MM-DD). Vacío = día de la lectura más reciente"
+        description: "Día a reportar (AAAA-MM-DD). Vacío = último corte de las 20:53 (hoy o ayer)"
+        required: false
+      ahora:
+        description: "Solo para pruebas históricas: hora de referencia AAAA-MM-DD HH:MM. Vacío = hora real"
         required: false
 
 permissions:
@@ -32,8 +36,12 @@ jobs:
           SMTP_CLAVE: ${{ secrets.SMTP_CLAVE }}
           CORREO_ENCARGADO: ${{ secrets.CORREO_ENCARGADO }}
           FECHA: ${{ inputs.fecha }}
+          AHORA: ${{ inputs.ahora }}
         run: |
-          if [ -n "$FECHA" ]; then python flujo/monitor.py reporte --fecha "$FECHA"; else python flujo/monitor.py reporte; fi
+          OPCIONES=()
+          if [ -n "$FECHA" ]; then OPCIONES+=(--fecha "$FECHA"); fi
+          if [ -n "$AHORA" ]; then OPCIONES+=(--ahora "$AHORA"); fi
+          python flujo/monitor.py reporte "${OPCIONES[@]}"
       - name: Guardar el reporte
         run: |
           git config user.name "monitor-invernadero"

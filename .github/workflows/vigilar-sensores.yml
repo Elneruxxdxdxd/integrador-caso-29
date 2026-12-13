@@ -1,5 +1,8 @@
 # Cada hora (y cada vez que se sube un archivo nuevo a datos/) revisa las lecturas
-# y avisa al encargado por correo. Después guarda en el repositorio qué alertas ya avisó.
+# contra la hora real del centro de México y avisa al encargado por correo.
+# Después guarda en el repositorio qué alertas ya avisó.
+# Nota: GitHub puede retrasar u omitir ejecuciones programadas cuando sus servidores
+# están cargados; el disparo por push no depende de ese horario.
 name: Vigilar sensores
 
 on:
@@ -9,6 +12,10 @@ on:
     branches: [main]
     paths: ["datos/**", "config/**"]
   workflow_dispatch:
+    inputs:
+      ahora:
+        description: "Solo para reproducir una prueba con datos de otro día: hora de referencia AAAA-MM-DD HH:MM. Vacío = hora real (operación normal)"
+        required: false
 
 permissions:
   contents: write                # para guardar estado/ con un commit
@@ -31,7 +38,9 @@ jobs:
           SMTP_USUARIO: ${{ secrets.SMTP_USUARIO }}
           SMTP_CLAVE: ${{ secrets.SMTP_CLAVE }}
           CORREO_ENCARGADO: ${{ secrets.CORREO_ENCARGADO }}
-        run: python flujo/monitor.py alertas
+          AHORA: ${{ inputs.ahora }}
+        run: |
+          if [ -n "$AHORA" ]; then python flujo/monitor.py alertas --ahora "$AHORA"; else python flujo/monitor.py alertas; fi
       - name: Guardar alertas enviadas
         run: |
           git config user.name "monitor-invernadero"

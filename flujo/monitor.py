@@ -8,8 +8,16 @@ Dos tareas, cada una la dispara un workflow de GitHub Actions:
     python flujo/monitor.py reporte   -> cada noche: arma el reporte diario y lo
                                          envía al encargado.
 
-Opciones: --sin-correo (no envía, solo imprime; para pruebas locales)
-          --fecha AAAA-MM-DD (solo para "reporte": día a reportar)
+Opciones: --sin-correo        no envía, solo imprime (pruebas locales)
+          --fecha AAAA-MM-DD  solo para "reporte": día a reportar
+          --ahora "AAAA-MM-DD HH:MM"
+                              hora de referencia para reproducir una prueba histórica.
+                              Sin esta opción se usa la hora real del centro de México,
+                              que es lo que pasa en GitHub Actions.
+
+Hora de referencia: un sensor «dejó de enviar» cuando han pasado más de 30 min entre
+su última lectura útil y la hora real, no la última lectura del archivo. Así se detecta
+también el caso en que el archivo completo deja de actualizarse.
 
 Solo usa la librería estándar de Python.
 """
@@ -25,6 +33,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, date
 from email.message import EmailMessage
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 RAIZ = Path(__file__).resolve().parent.parent
 CARPETA_DATOS = RAIZ / "datos"
@@ -98,6 +107,16 @@ class Alerta:
     def minutos(self):
         return int((self.fin - self.inicio).total_seconds() // 60)
 
+    @property
+    def duracion(self):
+        """'50 min', '2 h 10 min' o '5 d 23 h', para que el aviso se lea rápido."""
+        m = self.minutos
+        if m < 60:
+            return f"{m} min"
+        if m < 24 * 60:
+            return f"{m // 60} h {m % 60:02d} min"
+        return f"{m // 1440} d {m % 1440 // 60} h"
+
     def texto(self):
         estado = "SIGUE ACTIVA" if self.sigue_activa else f"hasta {self.fin:%H:%M}"
         if self.tipo == "fuera_de_rango":
@@ -105,7 +124,7 @@ class Alerta:
         else:
             titulo = "SENSOR SIN DATOS"
         return (f"[{titulo}] {self.sensor_id} ({self.nave}, {self.cultivo}) "
-                f"desde {self.inicio:%Y-%m-%d %H:%M} {estado} ({self.minutos} min). {self.detalle}")
+                f"desde {self.inicio:%Y-%m-%d %H:%M} {estado} ({self.duracion}). {self.detalle}")
 
 
 @dataclass
@@ -113,6 +132,7 @@ class ResultadoLectura:
     lecturas: list = field(default_factory=list)
     filas_con_error: list = field(default_factory=list)   # (archivo, fila, motivo)
     sensores_desconocidos: set = field(default_factory=set)
+    lecturas_posteriores: int = 0   # lecturas con fecha después de la hora de referencia (no se usan)
 
 
 # ----------------------------------------------------------------- utilidades
@@ -159,6 +179,33 @@ def columna(fila, nombre):
     return None
 
 
+# ----------------------------------------------------------------- hora de referencia
+
+def hora_real(parametros):
+    """Hora real en la zona del invernadero, sin zona (como vienen las lecturas)."""
+    zona = ZoneInfo(parametros.get("zona_horaria", "America/Mexico_City"))
+    return datetime.now(zona).replace(tzinfo=None, second=0, microsecond=0)
+
+
+def hora_de_referencia(parametros, texto=None):
+    """En operación, la hora real. Para reproducir una prueba con datos de otro día,
+    la hora que se indique con --ahora."""
+    if not texto:
+        return hora_real(parametros)
+    ahora = a_fecha(texto)
+    if ahora is None:
+        sys.exit(f"--ahora no tiene un formato válido: {texto!r}. Usa AAAA-MM-DD HH:MM.")
+    return ahora
+
+
+def dia_del_reporte(ahora, parametros):
+    """El reporte es del último corte de las 20:53 que ya pasó. Si GitHub retrasa la
+    ejecución programada hasta la mañana siguiente, el reporte sigue siendo del día
+    anterior y no de unas pocas horas de la mañana."""
+    corte = datetime.strptime(parametros.get("hora_reporte", "20:53"), "%H:%M").time()
+    return ahora.date() if ahora.time() >= corte else ahora.date() - timedelta(days=1)
+
+
 # ----------------------------------------------------------------- configuración
 
 def cargar_parametros():
@@ -186,10 +233,11 @@ def cargar_sensores(cultivos):
 
 # ----------------------------------------------------------------- lectura del archivo de sensores
 
-def leer_lecturas(parametros, sensores, cultivos, carpeta=CARPETA_DATOS):
+def leer_lecturas(parametros, sensores, cultivos, carpeta=None):
     """Lee todos los CSV de la carpeta datos/. Las filas dañadas no detienen el proceso:
     se apartan en filas_con_error. Un valor imposible (p. ej. -999 o 150 %) se guarda
     como None, es decir, el sensor no mandó un dato útil."""
+    carpeta = carpeta or CARPETA_DATOS
     resultado = ResultadoLectura()
     vistas = set()
     limites = {"temperatura": parametros["temperatura_valida"], "humedad": parametros["humedad_valida"]}
@@ -298,18 +346,18 @@ def detectar_fuera_de_rango(lecturas, sensores, parametros):
     return alertas
 
 
-def detectar_sin_datos(lecturas, sensores, parametros):
-    """Un sensor 'deja de enviar' si pasan más de 'minutos_sin_datos' entre dos lecturas
-    útiles, o si su última lectura útil quedó atrás respecto a la lectura más reciente del
-    archivo. Se toma la hora del archivo (no la del reloj) para que la prueba con datos
-    de otro día dé el mismo resultado."""
+def detectar_sin_datos(lecturas, sensores, parametros, ahora):
+    """Un sensor «deja de enviar» si pasan más de 'minutos_sin_datos':
+      - entre dos lecturas útiles seguidas (hueco que ya terminó), o
+      - entre su última lectura útil y 'ahora' (sigue sin enviar).
+    'ahora' es la hora real; así, si el archivo entero deja de actualizarse, todos los
+    sensores quedan atrasados y se avisa. Si el archivo no trae ninguna lectura útil
+    (vacío o todo inválido), se avisa de todos los sensores."""
     hueco = timedelta(minutes=parametros["minutos_sin_datos"])
-    utiles = [l for l in lecturas if any(v is not None for v in l.valores.values())]
-    if not utiles:
-        return []
-    ultima_del_archivo = max(l.fecha_hora for l in utiles)
-    primera_del_archivo = min(l.fecha_hora for l in utiles)
+    utiles = [l for l in lecturas
+              if l.fecha_hora <= ahora and any(v is not None for v in l.valores.values())]
     por_sensor = lecturas_por_sensor(utiles)
+    primera_del_archivo = min((l.fecha_hora for l in utiles), default=None)
     alertas = []
 
     def alerta(sensor, inicio, fin, detalle, sigue_activa):
@@ -319,16 +367,24 @@ def detectar_sin_datos(lecturas, sensores, parametros):
     for sensor_id, sensor in sensores.items():
         serie = por_sensor.get(sensor_id, [])
         if not serie:
-            alertas.append(alerta(sensor, primera_del_archivo, ultima_del_archivo,
-                                  "No hay ninguna lectura útil de este sensor en el archivo.", True))
+            if primera_del_archivo is None:
+                # Archivo vacío o sin un solo dato útil: no se sabe desde cuándo, se toma
+                # el inicio del día (la alerta se repite como máximo una vez al día).
+                inicio = ahora.replace(hour=0, minute=0)
+                alertas.append(alerta(sensor, inicio, ahora,
+                                      "El archivo de lecturas no trae ningún dato útil (vacío o todo inválido).", True))
+            elif ahora - primera_del_archivo > hueco:
+                alertas.append(alerta(sensor, primera_del_archivo, ahora,
+                                      "No hay ninguna lectura útil de este sensor en el archivo.", True))
             continue
         for anterior, siguiente in zip(serie, serie[1:]):
             if siguiente.fecha_hora - anterior.fecha_hora > hueco:
                 alertas.append(alerta(sensor, anterior.fecha_hora, siguiente.fecha_hora,
                                       "El sensor volvió a enviar datos.", False))
-        if ultima_del_archivo - serie[-1].fecha_hora > hueco:
-            alertas.append(alerta(sensor, serie[-1].fecha_hora, ultima_del_archivo,
-                                  "Revisar batería, cable o conexión del sensor.", True))
+        if ahora - serie[-1].fecha_hora > hueco:
+            alertas.append(alerta(sensor, serie[-1].fecha_hora, ahora,
+                                  "No llegan datos nuevos: revisar batería, cable o conexión del sensor "
+                                  "y que el archivo se siga subiendo.", True))
     return alertas
 
 
@@ -353,9 +409,14 @@ def enviar_correo(asunto, cuerpo, adjuntos=(), sin_correo=False):
     mensaje.set_content(cuerpo)
     for ruta in adjuntos:
         mensaje.add_attachment(ruta.read_bytes(), maintype="text", subtype="csv", filename=ruta.name)
-    with smtplib.SMTP_SSL(parametros["smtp_servidor"], parametros["smtp_puerto"]) as servidor:
-        servidor.login(usuario, clave)
-        servidor.send_message(mensaje)
+    try:
+        with smtplib.SMTP_SSL(parametros["smtp_servidor"], parametros["smtp_puerto"], timeout=60) as servidor:
+            servidor.login(usuario, clave)
+            servidor.send_message(mensaje)
+    except (smtplib.SMTPException, OSError) as error:
+        # La ejecución termina en rojo (GitHub avisa al dueño del repositorio) y el estado
+        # no se guarda: la siguiente corrida vuelve a intentar las mismas alertas.
+        sys.exit(f"No se pudo enviar el correo ({error}). Se reintentará en la siguiente ejecución.")
     print(f"Correo enviado a {destino}: {asunto}")
 
 
@@ -370,7 +431,7 @@ def cargar_estado():
     return {"enviadas": []}
 
 
-def guardar_estado(estado, nuevas):
+def guardar_estado(estado, nuevas, avisada):
     ARCHIVO_ESTADO.parent.mkdir(exist_ok=True)
     estado["enviadas"] = sorted(set(estado["enviadas"]) | {a.clave for a in nuevas})
     ARCHIVO_ESTADO.write_text(json.dumps(estado, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -379,30 +440,40 @@ def guardar_estado(estado, nuevas):
         escritor = csv.writer(archivo)
         if nuevo_archivo:
             escritor.writerow(["avisada_en", "tipo", "sensor", "nave", "cultivo", "variable", "inicio", "fin", "minutos"])
-        avisada = datetime.now().strftime("%Y-%m-%d %H:%M")
         for a in nuevas:
-            escritor.writerow([avisada, a.tipo, a.sensor_id, a.nave, a.cultivo, a.variable,
+            escritor.writerow([f"{avisada:%Y-%m-%d %H:%M}", a.tipo, a.sensor_id, a.nave, a.cultivo, a.variable,
                                f"{a.inicio:%Y-%m-%d %H:%M}", f"{a.fin:%Y-%m-%d %H:%M}", a.minutos])
 
 
-def analizar():
-    """Carga configuración y lecturas y devuelve todo lo que necesitan las dos tareas."""
+def analizar(ahora):
+    """Carga configuración y lecturas y devuelve todo lo que necesitan las dos tareas.
+    Las lecturas con fecha posterior a 'ahora' no se usan (en una prueba histórica, aún
+    no habían llegado; en operación indicarían un reloj del sensor adelantado)."""
     parametros = cargar_parametros()
     cultivos = cargar_cultivos()
     sensores = cargar_sensores(cultivos)
     resultado = leer_lecturas(parametros, sensores, cultivos)
+    hasta_ahora = [l for l in resultado.lecturas if l.fecha_hora <= ahora]
+    resultado.lecturas_posteriores = len(resultado.lecturas) - len(hasta_ahora)
+    resultado.lecturas = hasta_ahora
     alertas = (detectar_fuera_de_rango(resultado.lecturas, sensores, parametros)
-               + detectar_sin_datos(resultado.lecturas, sensores, parametros))
+               + detectar_sin_datos(resultado.lecturas, sensores, parametros, ahora))
     alertas.sort(key=lambda a: (a.inicio, a.sensor_id))
-    return sensores, resultado, alertas
+    return parametros, sensores, resultado, alertas
 
 
-def tarea_alertas(sin_correo=False):
-    sensores, resultado, alertas = analizar()
+def tarea_alertas(sin_correo=False, ahora_texto=None):
+    parametros = cargar_parametros()
+    ahora = hora_de_referencia(parametros, ahora_texto)
+    _, sensores, resultado, alertas = analizar(ahora)
     estado = cargar_estado()
     nuevas = alertas_nuevas(alertas, estado)
+    origen = "indicada con --ahora" if ahora_texto else f"reloj real, {parametros.get('zona_horaria', 'America/Mexico_City')}"
+    print(f"Hora de referencia: {ahora:%Y-%m-%d %H:%M} ({origen})")
     print(f"Lecturas: {len(resultado.lecturas)} | filas con error: {len(resultado.filas_con_error)} "
           f"| alertas detectadas: {len(alertas)} | nuevas: {len(nuevas)}")
+    if resultado.lecturas_posteriores:
+        print(f"Lecturas con fecha posterior a la hora de referencia (no se usan): {resultado.lecturas_posteriores}")
     if not nuevas:
         return nuevas
     cuerpo = ["Hola. El monitor del invernadero detectó lo siguiente:", ""]
@@ -410,10 +481,10 @@ def tarea_alertas(sin_correo=False):
     if resultado.sensores_desconocidos:
         cuerpo += ["", "Sensores en el archivo sin cultivo asignado (no se pudieron revisar): "
                    + ", ".join(sorted(resultado.sensores_desconocidos))]
-    cuerpo += ["", "Mensaje automático. No es necesario responder."]
+    cuerpo += ["", f"Revisión hecha el {ahora:%Y-%m-%d a las %H:%M}. Mensaje automático, no es necesario responder."]
     enviar_correo(f"Invernadero: {len(nuevas)} alerta(s) nueva(s)", "\n".join(cuerpo), sin_correo=sin_correo)
     if not sin_correo:
-        guardar_estado(estado, nuevas)   # solo se marcan como enviadas si el correo salió
+        guardar_estado(estado, nuevas, hora_real(parametros))   # solo si el correo salió
     return nuevas
 
 
@@ -438,9 +509,10 @@ def resumen_del_dia(dia, sensores, resultado, alertas):
                 fila[f"{corto}_min"] = round(min(valores), 1)
                 fila[f"{corto}_prom"] = round(sum(valores) / len(valores), 1)
                 fila[f"{corto}_max"] = round(max(valores), 1)
-                fila[f"{corto}_en_rango_%"] = round(100 * en_rango / len(valores))
+                fila[f"{corto}_lecturas_en_rango_%"] = round(100 * en_rango / len(valores))
             else:
-                fila.update({f"{corto}_min": "-", f"{corto}_prom": "-", f"{corto}_max": "-", f"{corto}_en_rango_%": "-"})
+                fila.update({f"{corto}_min": "-", f"{corto}_prom": "-", f"{corto}_max": "-",
+                             f"{corto}_lecturas_en_rango_%": "-"})
         fila["alertas_fuera_de_rango"] = sum(1 for a in alertas if a.sensor_id == sensor_id
                                              and a.tipo == "fuera_de_rango" and a.inicio.date() == dia)
         fila["alertas_sin_datos"] = sum(1 for a in alertas if a.sensor_id == sensor_id
@@ -449,17 +521,19 @@ def resumen_del_dia(dia, sensores, resultado, alertas):
     return filas
 
 
-def tarea_reporte(fecha=None, sin_correo=False):
-    sensores, resultado, alertas = analizar()
-    if fecha:
-        dia = date.fromisoformat(fecha)
-    elif resultado.lecturas:
-        dia = max(l.fecha_hora for l in resultado.lecturas).date()
-    else:
-        dia = datetime.now().date()
+def tarea_reporte(fecha=None, sin_correo=False, ahora_texto=None):
+    """Reporte del día indicado o, sin --fecha, del último corte de las 20:53 según la
+    hora real. Nunca se toma el día de la última lectura del archivo: si un día no llegan
+    datos, el reporte lo dice en vez de repetir uno viejo."""
+    parametros = cargar_parametros()
+    ahora = hora_de_referencia(parametros, ahora_texto)
+    dia = date.fromisoformat(fecha) if fecha else dia_del_reporte(ahora, parametros)
+    corte = min(ahora, datetime.combine(dia + timedelta(days=1), datetime.min.time()))
+    _, sensores, resultado, alertas = analizar(corte)
 
     filas = resumen_del_dia(dia, sensores, resultado, alertas)
     alertas_dia = [a for a in alertas if a.inicio.date() <= dia <= a.fin.date()]
+    lecturas_dia = sum(f["lecturas"] for f in filas)
     CARPETA_REPORTES.mkdir(exist_ok=True)
 
     ruta_csv = CARPETA_REPORTES / f"reporte-{dia}.csv"
@@ -469,19 +543,24 @@ def tarea_reporte(fecha=None, sin_correo=False):
         escritor.writerows(filas)
 
     lineas = [f"# Reporte diario del invernadero · {dia}", "",
-              f"Lecturas del día: {sum(f['lecturas'] for f in filas)} · "
+              f"Datos hasta: {'fin del día' if corte.date() > dia else f'{corte:%H:%M}'} · Lecturas del día: {lecturas_dia} · "
               f"Alertas del día: {len(alertas_dia)} · "
-              f"Filas con error en el archivo: {len(resultado.filas_con_error)}", "",
-              "| Sensor | Nave | Cultivo | Lecturas | Temp mín/prom/máx (°C) | Temp en rango | "
-              "Hum mín/prom/máx (%) | Hum en rango | Alertas |",
-              "|---|---|---|---|---|---|---|---|---|"]
+              f"Filas con error en el archivo: {len(resultado.filas_con_error)}", ""]
+    if lecturas_dia == 0:
+        lineas += ["**No llegó ninguna lectura útil de los sensores en este día.** "
+                   "Revisar que el archivo se siga subiendo y que los sensores tengan batería y conexión.", ""]
+    lineas += ["| Sensor | Nave | Cultivo | Lecturas | Temp mín/prom/máx (°C) | Temp: % de lecturas en rango | "
+               "Hum mín/prom/máx (%) | Hum: % de lecturas en rango | Alertas |",
+               "|---|---|---|---|---|---|---|---|---|"]
     for f in filas:
         lineas.append(
             f"| {f['sensor']} | {f['nave']} | {f['cultivo']} | {f['lecturas']} | "
-            f"{f['temp_min']} / {f['temp_prom']} / {f['temp_max']} | {f['temp_en_rango_%']} % | "
-            f"{f['hum_min']} / {f['hum_prom']} / {f['hum_max']} | {f['hum_en_rango_%']} % | "
+            f"{f['temp_min']} / {f['temp_prom']} / {f['temp_max']} | {f['temp_lecturas_en_rango_%']} % | "
+            f"{f['hum_min']} / {f['hum_prom']} / {f['hum_max']} | {f['hum_lecturas_en_rango_%']} % | "
             f"{f['alertas_fuera_de_rango'] + f['alertas_sin_datos']} |")
-    lineas += ["", "## Alertas del día", ""]
+    lineas += ["", "El porcentaje cuenta lecturas útiles dentro del rango del cultivo; "
+               "las lecturas llegan cada 10 min, así que es una aproximación del tiempo en rango.",
+               "", "## Alertas del día", ""]
     lineas += [f"- {a.texto()}" for a in alertas_dia] or ["- Ninguna."]
     if resultado.filas_con_error:
         lineas += ["", "## Filas del archivo con datos inválidos", ""]
@@ -500,11 +579,12 @@ def main():
     parser.add_argument("tarea", choices=["alertas", "reporte"])
     parser.add_argument("--fecha", help="Día del reporte, AAAA-MM-DD")
     parser.add_argument("--sin-correo", action="store_true", help="Solo imprime, no envía correo")
+    parser.add_argument("--ahora", help="Hora de referencia AAAA-MM-DD HH:MM (solo pruebas históricas)")
     args = parser.parse_args()
     if args.tarea == "alertas":
-        tarea_alertas(args.sin_correo)
+        tarea_alertas(args.sin_correo, args.ahora)
     else:
-        tarea_reporte(args.fecha, args.sin_correo)
+        tarea_reporte(args.fecha, args.sin_correo, args.ahora)
 
 
 if __name__ == "__main__":

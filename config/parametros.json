@@ -1,6 +1,8 @@
 {
   "minutos_fuera_de_rango": 30,
   "minutos_sin_datos": 30,
+  "zona_horaria": "America/Mexico_City",
+  "hora_reporte": "20:53",
   "temperatura_valida": [
     -10,
     60
