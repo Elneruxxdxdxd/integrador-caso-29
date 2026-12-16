@@ -1,14 +1,22 @@
 {
   "enviadas": [
     "fuera_de_rango|S02|humedad|2026-12-05 13:00",
+    "fuera_de_rango|S02|humedad|2026-12-15 09:20",
     "fuera_de_rango|S03|temperatura|2026-12-06 03:00",
+    "fuera_de_rango|S03|temperatura|2026-12-15 10:50",
     "fuera_de_rango|S05|temperatura|2026-12-06 12:00",
     "sin_datos|S01|-|2026-12-06 23:50",
+    "sin_datos|S01|-|2026-12-15 11:50",
     "sin_datos|S02|-|2026-12-06 23:50",
+    "sin_datos|S02|-|2026-12-15 11:50",
     "sin_datos|S03|-|2026-12-06 23:50",
+    "sin_datos|S03|-|2026-12-15 11:50",
     "sin_datos|S04|-|2026-12-06 14:10",
+    "sin_datos|S04|-|2026-12-15 10:40",
     "sin_datos|S05|-|2026-12-06 23:50",
+    "sin_datos|S05|-|2026-12-15 11:50",
     "sin_datos|S06|-|2026-12-05 19:50",
-    "sin_datos|S06|-|2026-12-06 23:50"
+    "sin_datos|S06|-|2026-12-06 23:50",
+    "sin_datos|S06|-|2026-12-15 11:50"
   ]
 }
