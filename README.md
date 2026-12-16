@@ -4,7 +4,7 @@
 
 **Equipo:** Manuel García Montes (24660395), trabajo individual · Fundamentos de Ingeniería de Software (SCC-1007)
 
-**Video (2 min):** pendiente de subir. El guion está en [6-flujo.md](6-flujo.md#video).
+**Video (2 min):** [youtu.be/IzjglmULYsc](https://youtu.be/IzjglmULYsc)
 
 | Misión | Archivo |
 |---|---|

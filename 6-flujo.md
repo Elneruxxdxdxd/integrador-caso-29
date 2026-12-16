@@ -131,7 +131,7 @@ Cubiertos por las pruebas automáticas de la clase `PruebasRelojReal` en [prueba
 
 ## Video
 
-**Liga:** pendiente de grabar y subir (se agregará aquí y en el [README](README.md)).
+**Liga:** [https://youtu.be/IzjglmULYsc](https://youtu.be/IzjglmULYsc) · grabado el 16 de diciembre de 2026. La ejecución que aparece en el video está en [evidencias](evidencias/README.md#ejecución-del-video-16-de-diciembre).
 
 Guion de 2 minutos, sin tocar nada después del disparo:
 

@@ -47,7 +47,17 @@ Disparadas por el `push` de la corrección (commit `906e731`) el 12 de diciembre
 | Pruebas automáticas | [49069930528](https://github.com/Elneruxxdxdxd/integrador-caso-29/actions/runs/49069930528) | Python 3.12.8 · `Ran 19 tests` · `OK` | — |
 | Vigilar sensores con la hora real (mismo archivo, congelado desde el 6 dic 23:50) | [49069930564](https://github.com/Elneruxxdxdxd/integrador-caso-29/actions/runs/49069930564) | `Hora de referencia: 2026-12-12 23:06 (reloj real, America/Mexico_City)` · `alertas detectadas: 10 \| nuevas: 5` · `Correo enviado a ***: Invernadero: 5 alerta(s) nueva(s)`. Las 5 nuevas son S01, S02, S03, S05 y S06 sin datos desde el 6 dic 23:50; S04 ya se había avisado | `7d647c8` Alertas enviadas |
 
-Con el mismo archivo, la versión anterior decía `nuevas: 0` (ejecución 49043118631, arriba). Falta agregar el siguiente *Reporte diario* programado, que debe ser del día del corte y decir que no llegaron lecturas.
+Con el mismo archivo, la versión anterior decía `nuevas: 0` (ejecución 49043118631, arriba). El primer *Reporte diario* programado después de la corrección está en la sección siguiente.
+
+## Ejecución del video (16 de diciembre)
+
+Grabada en el [video](https://youtu.be/IzjglmULYsc). Disparo: se subió `datos/lecturas-video.csv` (commit `41841a2`) a las 08:35, hora del centro de México.
+
+| Qué se probó | Ejecución | Resultado en el registro | Commit que dejó el flujo |
+|---|---|---|---|
+| Vigilar sensores, disparada por el `push` del archivo | [49821475134](https://github.com/Elneruxxdxdxd/integrador-caso-29/actions/runs/49821475134) | `Hora de referencia: 2026-12-16 08:35 (reloj real, America/Mexico_City)` · `Lecturas: 1770 \| filas con error: 9 \| alertas detectadas: 18 \| nuevas: 8` · `Correo enviado a ***: Invernadero: 8 alerta(s) nueva(s)` | `056cf6b` Alertas enviadas |
+| Vigilar sensores, segunda corrida con los mismos datos | [49821886081](https://github.com/Elneruxxdxdxd/integrador-caso-29/actions/runs/49821886081) | `alertas detectadas: 18 \| nuevas: 0`, sin correo (no repite avisos) | Ninguno |
+| Reporte diario programado (versión corregida) | [49811274480](https://github.com/Elneruxxdxdxd/integrador-caso-29/actions/runs/49811274480) | Corrió a las 07:45 del 16 dic (programado 15 dic 20:53) y reportó el **15 de diciembre**, el día del corte, no el 6 de diciembre como la versión anterior: `Invernadero: reporte diario 2026-12-15` | Reporte diario |
 
 ## Capturas por agregar
 
